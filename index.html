@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Elevate Connect Admin Dashboard by Anjana Adhikari</title>
+<meta name="claude:search" content="A working prototype of a staff and manager dashboard for a booking, order and rewards platform. Staff can search and filter bookings, mark them paid or cancelled, add new bookings, and see revenue, orders, customers and loyalty tiers update live. It looks like a clean admin panel, similar to a small business back office tool.">
+<style>
+:root{--bg:#f6f6f4;--card:#fff;--text:#161616;--mute:#666;--line:#dcdcd6;--acc:#1f3a5f;--ok:#1d7a46;--warn:#9a6700;--bad:#b3261e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121314;--card:#1b1d1f;--text:#ececea;--mute:#9a9a96;--line:#303234;--acc:#8fb3e8;--ok:#5ccf8a;--warn:#e0b04a;--bad:#ff8a80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121314;--card:#1b1d1f;--text:#ececea;--mute:#9a9a96;--line:#303234;--acc:#8fb3e8;--ok:#5ccf8a;--warn:#e0b04a;--bad:#ff8a80;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 "Times New Roman",Georgia,serif}
+.app{display:grid;grid-template-columns:200px 1fr;min-height:100vh}
+nav{border-right:1px solid var(--line);background:var(--card);padding:16px 10px}
+nav h1{font-size:16px;margin:0 8px 14px}
+nav a{display:block;padding:9px 12px;border-radius:8px;color:var(--text);text-decoration:none;margin-bottom:2px}
+nav a.on{background:var(--acc);color:var(--bg);font-weight:bold}
+main{padding:20px;min-width:0}
+h2{margin:0 0 14px;font-size:22px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.kpi b{display:block;font-size:24px}.kpi span{color:var(--mute);font-size:13px}
+.row{display:grid;grid-template-columns:1.4fr 1fr;gap:12px}
+.wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--mute);font-weight:bold}
+.tag{padding:2px 8px;border-radius:99px;font-size:12px;border:1px solid currentColor}
+.Paid{color:var(--ok)}.Pending{color:var(--warn)}.Cancelled{color:var(--bad)}
+button,select,input{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+button{cursor:pointer}button.p{background:var(--acc);color:var(--bg);border-color:var(--acc)}
+button.s{padding:3px 8px;font-size:13px;margin-right:4px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.bar input{flex:1;min-width:140px}
+form.add{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:12px}
+.msg{color:var(--mute);font-size:13px;min-height:18px;margin:4px 0 10px}
+@media (max-width:720px){.app{grid-template-columns:1fr}nav{display:flex;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:8px}nav h1{display:none}nav a{white-space:nowrap}.row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+<nav id="nav"></nav>
+<main><div id="view"></div><p class="msg">Prepared by Anjana Adhikari, Himalayan IT Solutions Pvt. Ltd. Academic prototype with sample data.</p></main>
+</div>
+<script>
+var EV=["Elevate Summit","Design Workshop","Member Meetup","Brand Merch Drop"];
+var KEY="elevate_connect_v1";
+var seed=[
+{id:1,name:"Sita Gurung",ev:EV[0],qty:2,amt:1500,m:"eSewa",s:"Paid",d:0},
+{id:2,name:"Ram Thapa",ev:EV[1],qty:1,amt:900,m:"Khalti",s:"Paid",d:1},
+{id:3,name:"Mina Rai",ev:EV[2],qty:3,amt:1800,m:"Fonepay QR",s:"Paid",d:1},
+{id:4,name:"Bikash Shrestha",ev:EV[0],qty:1,amt:750,m:"Khalti",s:"Pending",d:2},
+{id:5,name:"Anita Karki",ev:EV[3],qty:2,amt:2400,m:"eSewa",s:"Paid",d:3},
+{id:6,name:"Sita Gurung",ev:EV[1],qty:1,amt:900,m:"eSewa",s:"Paid",d:4},
+{id:7,name:"Prakash Adhikari",ev:EV[2],qty:2,amt:1200,m:"Fonepay QR",s:"Cancelled",d:4},
+{id:8,name:"Mina Rai",ev:EV[3],qty:1,amt:1200,m:"Khalti",s:"Paid",d:5},
+{id:9,name:"Dipesh Magar",ev:EV[0],qty:4,amt:3000,m:"Fonepay QR",s:"Paid",d:6},
+{id:10,name:"Ram Thapa",ev:EV[3],qty:1,amt:1200,m:"eSewa",s:"Pending",d:6}];
+var data=seed,flt={q:"",s:"All"},msg="";
+try{var raw=localStorage.getItem(KEY);if(raw){data=JSON.parse(raw)}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
+function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function nf(n){return "NPR "+Math.round(n).toLocaleString("en-US")}
+var days=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+var pages=[["overview","Overview"],["bookings","Bookings"],["orders","Orders"],["customers","Customers"],["rewards","Rewards"]];
+function cust(){var c={};data.forEach(function(b){if(b.s!=="Paid")return;c[b.name]=c[b.name]||{name:b.name,n:0,t:0};c[b.name].n++;c[b.name].t+=b.amt});
+return Object.keys(c).map(function(k){var o=c[k];o.pts=Math.floor(o.t/10);o.tier=o.pts>=500?"Gold":o.pts>=200?"Silver":"Bronze";return o}).sort(function(a,b){return b.t-a.t})}
+function chart(){var r=[0,0,0,0,0,0,0];data.forEach(function(b){if(b.s==="Paid")r[b.d]+=b.amt});
+var mx=Math.max.apply(null,r.concat([1])),s='<svg viewBox="0 0 420 190" role="img" aria-label="Revenue by day" style="width:100%">';
+r.forEach(function(v,i){var h=v/mx*130,x=20+i*57;s+='<rect x="'+x+'" y="'+(150-h)+'" width="36" height="'+h+'" rx="4" fill="var(--acc)"/><text x="'+(x+18)+'" y="170" text-anchor="middle" font-size="12" fill="var(--mute)">'+days[i]+'</text><text x="'+(x+18)+'" y="'+(144-h)+'" text-anchor="middle" font-size="11" fill="var(--text)">'+(v?Math.round(v/100)/10+"k":"")+'</text>'});
+return s+"</svg>"}
+function tbl(rows,acts){return '<div class="wrap"><table><tr><th>#</th><th>Customer</th><th>Item</th><th>Qty</th><th>Amount</th><th>Method</th><th>Status</th>'+(acts?"<th>Action</th>":"")+"</tr>"+rows.map(function(b){return "<tr><td>"+b.id+"</td><td>"+esc(b.name)+"</td><td>"+esc(b.ev)+"</td><td>"+b.qty+"</td><td>"+nf(b.amt)+"</td><td>"+esc(b.m)+'</td><td><span class="tag '+b.s+'">'+b.s+"</span></td>"+(acts?"<td>"+(b.s==="Pending"?'<button class="s" data-a="pay" data-i="'+b.id+'">Mark paid</button>':"")+(b.s!=="Cancelled"?'<button class="s" data-a="cx" data-i="'+b.id+'">Cancel</button>':"")+"</td>":"")+"</tr>"}).join("")+"</table></div>"}
+function view(){var h=(location.hash||"#overview").slice(1);if(!pages.some(function(p){return p[0]===h}))h="overview";
+document.getElementById("nav").innerHTML="<h1>Elevate Connect</h1>"+pages.map(function(p){return '<a href="#'+p[0]+'" class="'+(p[0]===h?"on":"")+'">'+p[1]+"</a>"}).join("");
+var v=document.getElementById("view"),paid=data.filter(function(b){return b.s==="Paid"}),rev=paid.reduce(function(a,b){return a+b.amt},0),c=cust();
+if(h==="overview"){v.innerHTML="<h2>Overview</h2>"+'<div class="kpis">'+[["Total bookings",data.length],["Revenue (paid)",nf(rev)],["Members",c.length],["Pending payments",data.filter(function(b){return b.s==="Pending"}).length]].map(function(k){return '<div class="card kpi"><span>'+k[0]+"</span><b>"+k[1]+"</b></div>"}).join("")+"</div>"+'<div class="row"><div class="card"><b>Weekly revenue</b>'+chart()+'</div><div class="card"><b>Recent transactions</b>'+tbl(data.slice(-5).reverse().map(function(b){return{id:b.id,name:b.name,ev:b.ev,qty:b.qty,amt:b.amt,m:b.m,s:b.s}}),false).replace(/<th>(Qty|Method)<\/th>/g,"")+"</div></div>"}
+else if(h==="bookings"||h==="orders"){var isB=h==="bookings",pool=data.filter(function(b){return isB?b.ev!==EV[3]:b.ev===EV[3]});
+var rows=pool.filter(function(b){return(flt.s==="All"||b.s===flt.s)&&(b.name+b.ev).toLowerCase().indexOf(flt.q.toLowerCase())>-1});
+v.innerHTML="<h2>"+(isB?"Bookings":"Orders")+"</h2>"+'<form class="add" id="f"><input name="name" placeholder="Customer name" required><select name="ev">'+(isB?EV.slice(0,3):[EV[3]]).map(function(e){return"<option>"+e+"</option>"}).join("")+'</select><input name="qty" type="number" min="1" value="1" aria-label="Quantity"><select name="m"><option>eSewa</option><option>Khalti</option><option>Fonepay QR</option></select><button class="p">Add '+(isB?"booking":"order")+"</button></form>"+'<div class="msg">'+esc(msg)+'</div><div class="bar"><input id="q" placeholder="Search name or item" value="'+esc(flt.q)+'"><select id="st">'+["All","Paid","Pending","Cancelled"].map(function(s){return"<option"+(flt.s===s?" selected":"")+">"+s+"</option>"}).join("")+'</select></div><div class="card">'+(rows.length?tbl(rows,true):"No matching records.")+"</div>"}
+else if(h==="customers"){v.innerHTML="<h2>Customers</h2>"+'<div class="card wrap"><table><tr><th>Name</th><th>Paid orders</th><th>Total spent</th><th>Points</th><th>Tier</th></tr>'+c.map(function(x){return"<tr><td>"+esc(x.name)+"</td><td>"+x.n+"</td><td>"+nf(x.t)+"</td><td>"+x.pts+"</td><td>"+x.tier+"</td></tr>"}).join("")+"</table></div>"}
+else{var t={Gold:0,Silver:0,Bronze:0};c.forEach(function(x){t[x.tier]++});v.innerHTML="<h2>Rewards</h2>"+'<div class="kpis">'+["Gold","Silver","Bronze"].map(function(k){return'<div class="card kpi"><span>'+k+" members</span><b>"+t[k]+"</b></div>"}).join("")+'</div><div class="card">Members earn 1 point per NPR 10 spent. Silver starts at 200 points and Gold at 500 points. Only paid bookings and orders earn points.</div>'}
+bind(h)}
+function bind(h){var f=document.getElementById("f");
+if(f)f.onsubmit=function(e){e.preventDefault();var o=new FormData(f),q=Math.max(1,parseInt(o.get("qty"))||1),price={"Elevate Summit":750,"Design Workshop":900,"Member Meetup":600,"Brand Merch Drop":1200}[o.get("ev")];
+data.push({id:data.reduce(function(a,b){return Math.max(a,b.id)},0)+1,name:String(o.get("name")).trim(),ev:o.get("ev"),qty:q,amt:q*price,m:o.get("m"),s:"Pending",d:6});save();msg="Added. Status is Pending until payment is confirmed.";view()};
+var q=document.getElementById("q"),st=document.getElementById("st");
+if(q)q.oninput=function(){flt.q=q.value;var p=q.selectionStart;view();var n=document.getElementById("q");n.focus();n.setSelectionRange(p,p)};
+if(st)st.onchange=function(){flt.s=st.value;view()}}
+document.getElementById("view").addEventListener("click",function(e){var b=e.target.closest("button[data-a]");if(!b)return;var r=data.filter(function(x){return x.id==b.dataset.i})[0];
+if(b.dataset.a==="pay"){r.s="Paid";msg="Payment confirmed for #"+r.id+"."}else{r.s="Cancelled";msg="Cancelled #"+r.id+"."}save();view()});
+window.addEventListener("hashchange",function(){msg="";view()});view();
+</script>
+</body>
+</html>
